@@ -1,6 +1,5 @@
 'use server';
 
-import { auth } from '@clerk/nextjs/server';
 import { getDaytonaClient } from '@/lib/daytona';
 
 export type SandboxVncResult =
@@ -13,11 +12,6 @@ export type SandboxVncResult =
  * for port 6080 (noVNC web client).
  */
 export async function getSandboxVncUrl(sandboxId: string): Promise<SandboxVncResult> {
-  const { userId } = await auth();
-  if (!userId) {
-    return { success: false, error: 'Unauthorized: You must be signed in.' };
-  }
-
   if (!sandboxId) {
     return { success: false, error: 'Sandbox ID is required.' };
   }

@@ -1,5 +1,4 @@
 import { notFound } from "next/navigation"
-import { auth } from "@clerk/nextjs/server"
 
 import { getChat } from "@/queries/chats"
 import { getUserBots } from "@/queries/bots"
@@ -26,8 +25,6 @@ export default async function ChatPage({
   params,
   searchParams,
 }: ChatPageProps) {
-  await auth.protect()
-
   const { chatId } = await params
   const [chat, allBots] = await Promise.all([
     getChat(chatId),

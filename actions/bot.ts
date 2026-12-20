@@ -1,7 +1,6 @@
   'use server';
 
-  import { auth } from '@clerk/nextjs/server';
-  import { and, eq, inArray } from 'drizzle-orm';
+  import { eq, inArray } from 'drizzle-orm';
   import { revalidatePath } from 'next/cache';
   import { db } from '@/lib/db';
   import {
@@ -37,15 +36,6 @@
     | { success: false; error: string };
 
   export async function createBot(input: CreateBotInput): Promise<CreateBotResult> {
-    const { userId } = await auth();
-
-    if (!userId) {
-      return {
-        success: false,
-        error: 'Unauthorized: You must be signed in to create a bot.',
-      };
-    }
-
     try {
       const botId = nanoid();
       const chatId = nanoid();
@@ -54,20 +44,17 @@
       const sandbox = await createBotSandbox({
         botId,
         name: input.name,
-        userId,
       });
 
       const validatedBot = insertBotSchema.parse({
         ...input,
         id: botId,
-        userId,
         avatar: input.avatar || nanoid(),
         sandboxId: sandbox.id,
       });
 
       const validatedChat = insertChatSchema.parse({
         id: chatId,
-        userId,
         kind: 'direct',
         name: null,
         lastMessagePreview: null,
@@ -112,25 +99,15 @@
     | { success: false; error: string };
 
   export async function deleteBot(botId: string): Promise<DeleteBotResult> {
-    const { userId } = await auth();
-
-    if (!userId) {
-      return {
-        success: false,
-        error: 'Unauthorized: You must be signed in to delete a bot.',
-      };
-    }
-
     try {
-      // Verify bot belongs to authenticated user
       const existingBot = await db.query.bots.findFirst({
-        where: and(eq(bots.id, botId), eq(bots.userId, userId)),
+        where: eq(bots.id, botId),
       });
 
       if (!existingBot) {
         return {
           success: false,
-          error: 'Bot not found or unauthorized.',
+          error: 'Bot not found.',
         };
       }
 
@@ -148,11 +125,11 @@
       });
 
       const directChatIdsToDelete = memberships
-        .filter((m) => m.chat && m.chat.kind === 'direct' && m.chat.userId === userId)
+        .filter((m) => m.chat && m.chat.kind === 'direct')
         .map((m) => m.chatId);
 
       // Delete bot (cascades to chatMembers)
-      await db.delete(bots).where(and(eq(bots.id, botId), eq(bots.userId, userId)));
+      await db.delete(bots).where(eq(bots.id, botId));
 
       // Clean up direct chats associated with this bot
       if (directChatIdsToDelete.length > 0) {

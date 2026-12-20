@@ -16,7 +16,6 @@ export function getDaytonaClient(): Daytona {
 export type CreateBotSandboxParams = {
   botId: string;
   name?: string;
-  userId?: string;
 };
 
 /**
@@ -34,7 +33,6 @@ export async function createBotSandbox(params: CreateBotSandboxParams): Promise<
     name: params.name ? `bot-${params.botId.slice(0, 8)}` : undefined,
     labels: {
       botId: params.botId,
-      ...(params.userId ? { userId: params.userId } : {}),
     },
   });
 

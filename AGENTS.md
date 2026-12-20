@@ -77,7 +77,6 @@ Dart or C# API attributed to DiceBear is invented rather than outdated.
   - Clear errors and reset form values on successful submission or dialog dismissal.
 - **Server Actions (`actions/*.ts`)**:
   - Mark action files with `'use server'`.
-  - Resolve and verify authentication on the server using Clerk's `await auth()` from `@clerk/nextjs/server`. Never accept or trust a client-supplied `userId`.
   - Parse and validate payloads with the `insertBotSchema` on the server before database operations.
   - Trigger Next.js cache revalidation with `revalidatePath(...)` after mutations.
   - Return typed result objects (e.g. `{ success: true, data } | { success: false, error }`) instead of throwing uncaught exceptions to the client.

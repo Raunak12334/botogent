@@ -13,46 +13,36 @@ import { z } from 'zod';
 
 export const chatKindEnum = pgEnum('chat_kind', ['direct', 'group']);
 
-export const bots = pgTable(
-  'bots',
-  {
-    id: text('id')
-      .primaryKey()
-      .$defaultFn(() => nanoid()),
-    userId: text('user_id').notNull(),
-    name: text('name').notNull(),
-    avatar: text('avatar')
-      .notNull()
-      .$defaultFn(() => nanoid()),
-    job: text('job').notNull(),
-    instructions: text('instructions'),
-    sandboxId: text('sandbox_id'),
-    createdAt: timestamp('created_at', { withTimezone: true })
-      .defaultNow()
-      .notNull(),
-  },
-  (table) => [index('bots_user_id_idx').on(table.userId)]
-);
+export const bots = pgTable('bots', {
+  id: text('id')
+    .primaryKey()
+    .$defaultFn(() => nanoid()),
+  name: text('name').notNull(),
+  avatar: text('avatar')
+    .notNull()
+    .$defaultFn(() => nanoid()),
+  job: text('job').notNull(),
+  instructions: text('instructions'),
+  sandboxId: text('sandbox_id'),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
 
-export const chats = pgTable(
-  'chats',
-  {
-    id: text('id')
-      .primaryKey()
-      .$defaultFn(() => nanoid()),
-    userId: text('user_id').notNull(),
-    kind: chatKindEnum('kind').notNull().default('direct'),
-    name: text('name'),
-    lastMessagePreview: text('last_message_preview'),
-    lastMessageAt: timestamp('last_message_at', { withTimezone: true })
-      .defaultNow()
-      .notNull(),
-    createdAt: timestamp('created_at', { withTimezone: true })
-      .defaultNow()
-      .notNull(),
-  },
-  (table) => [index('chats_user_id_idx').on(table.userId)]
-);
+export const chats = pgTable('chats', {
+  id: text('id')
+    .primaryKey()
+    .$defaultFn(() => nanoid()),
+  kind: chatKindEnum('kind').notNull().default('direct'),
+  name: text('name'),
+  lastMessagePreview: text('last_message_preview'),
+  lastMessageAt: timestamp('last_message_at', { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
 
 export const chatMembers = pgTable(
   'chat_members',

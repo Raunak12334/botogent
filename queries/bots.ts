@@ -1,5 +1,4 @@
-import { auth } from '@clerk/nextjs/server';
-import { desc, eq } from 'drizzle-orm';
+import { desc } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { bots, chats, type Bot, type Chat } from '@/lib/db/schema';
 
@@ -10,19 +9,11 @@ export type UserChat = Chat & {
 };
 
 /**
- * Retrieves the chats for the currently authenticated Clerk user,
- * ordered by most recent activity.
+ * Retrieves all chats ordered by most recent activity.
  * Returns all member bots for group chats.
  */
 export async function getUserChats(): Promise<UserChat[]> {
-  const { userId } = await auth();
-
-  if (!userId) {
-    return [];
-  }
-
   const userChats = await db.query.chats.findMany({
-    where: eq(chats.userId, userId),
     orderBy: [desc(chats.lastMessageAt), desc(chats.createdAt)],
     with: {
       members: {
@@ -41,7 +32,6 @@ export async function getUserChats(): Promise<UserChat[]> {
 
     return {
       id: chat.id,
-      userId: chat.userId,
       kind: chat.kind,
       name: chat.name,
       lastMessagePreview: chat.lastMessagePreview,
@@ -54,19 +44,12 @@ export async function getUserChats(): Promise<UserChat[]> {
 }
 
 /**
- * Retrieves all bots created by the currently authenticated Clerk user.
+ * Retrieves all bots.
  */
 export async function getUserBots(): Promise<Bot[]> {
-  const { userId } = await auth();
-
-  if (!userId) {
-    return [];
-  }
-
   return db
     .select()
     .from(bots)
-    .where(eq(bots.userId, userId))
     .orderBy(desc(bots.createdAt));
 }
 

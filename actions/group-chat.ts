@@ -1,6 +1,5 @@
 'use server';
 
-import { auth } from '@clerk/nextjs/server';
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { db } from '@/lib/db';
@@ -33,15 +32,6 @@ export type CreateGroupChatResult =
 export async function createGroupChat(
   input: CreateGroupChatInput
 ): Promise<CreateGroupChatResult> {
-  const { userId } = await auth();
-
-  if (!userId) {
-    return {
-      success: false,
-      error: 'Unauthorized: You must be signed in to create a group chat.',
-    };
-  }
-
   if (!input.name?.trim()) {
     return { success: false, error: 'Group name is required.' };
   }
@@ -51,14 +41,13 @@ export async function createGroupChat(
   }
 
   try {
-    // Verify all bots belong to the authenticated user
-    const userBots = await db
+    // Verify all selected bots exist
+    const selectedBots = await db
       .select()
       .from(bots)
       .where(inArray(bots.id, input.botIds));
 
-    const ownedBots = userBots.filter((b) => b.userId === userId);
-    if (ownedBots.length !== input.botIds.length) {
+    if (selectedBots.length !== input.botIds.length) {
       return {
         success: false,
         error: 'One or more selected bots were not found.',
@@ -69,7 +58,6 @@ export async function createGroupChat(
 
     const validatedChat = insertChatSchema.parse({
       id: chatId,
-      userId,
       kind: 'group',
       name: input.name.trim(),
       lastMessagePreview: null,
@@ -125,15 +113,6 @@ export type UpdateGroupChatResult =
 export async function updateGroupChat(
   input: UpdateGroupChatInput
 ): Promise<UpdateGroupChatResult> {
-  const { userId } = await auth();
-
-  if (!userId) {
-    return {
-      success: false,
-      error: 'Unauthorized: You must be signed in to edit a group chat.',
-    };
-  }
-
   if (!input.chatId) {
     return { success: false, error: 'Chat ID is required.' };
   }
@@ -147,27 +126,26 @@ export async function updateGroupChat(
   }
 
   try {
-    // Verify group chat exists and belongs to this user
+    // Verify group chat exists
     const existingChat = await db.query.chats.findFirst({
-      where: and(eq(chats.id, input.chatId), eq(chats.userId, userId)),
+      where: eq(chats.id, input.chatId),
     });
 
     if (!existingChat) {
-      return { success: false, error: 'Group chat not found or access denied.' };
+      return { success: false, error: 'Group chat not found.' };
     }
 
     if (existingChat.kind !== 'group') {
       return { success: false, error: 'Only group chats can be modified with this action.' };
     }
 
-    // Verify all selected bots belong to the user
-    const userBots = await db
+    // Verify all selected bots exist
+    const selectedBots = await db
       .select()
       .from(bots)
       .where(inArray(bots.id, input.botIds));
 
-    const ownedBots = userBots.filter((b) => b.userId === userId);
-    if (ownedBots.length !== input.botIds.length) {
+    if (selectedBots.length !== input.botIds.length) {
       return {
         success: false,
         error: 'One or more selected bots were not found.',
@@ -178,7 +156,7 @@ export async function updateGroupChat(
     const [updatedChat] = await db
       .update(chats)
       .set({ name: input.name.trim() })
-      .where(and(eq(chats.id, input.chatId), eq(chats.userId, userId)))
+      .where(eq(chats.id, input.chatId))
       .returning();
 
     // Sync member bots: find current members and compute additions / deletions
@@ -247,26 +225,17 @@ export type DeleteGroupChatResult =
   | { success: false; error: string };
 
 export async function deleteGroupChat(chatId: string): Promise<DeleteGroupChatResult> {
-  const { userId } = await auth();
-
-  if (!userId) {
-    return {
-      success: false,
-      error: 'Unauthorized: You must be signed in to delete a group chat.',
-    };
-  }
-
   if (!chatId) {
     return { success: false, error: 'Chat ID is required.' };
   }
 
   try {
     const existingChat = await db.query.chats.findFirst({
-      where: and(eq(chats.id, chatId), eq(chats.userId, userId)),
+      where: eq(chats.id, chatId),
     });
 
     if (!existingChat) {
-      return { success: false, error: 'Group chat not found or access denied.' };
+      return { success: false, error: 'Group chat not found.' };
     }
 
     if (existingChat.kind !== 'group') {
@@ -277,7 +246,7 @@ export async function deleteGroupChat(chatId: string): Promise<DeleteGroupChatRe
     // Individual bots and their sandboxes remain untouched.
     await db
       .delete(chats)
-      .where(and(eq(chats.id, chatId), eq(chats.userId, userId)));
+      .where(eq(chats.id, chatId));
 
     revalidatePath('/');
     revalidatePath('/chats');
@@ -296,12 +265,9 @@ export async function deleteGroupChat(chatId: string): Promise<DeleteGroupChatRe
 }
 
 export async function getAvailableBots(): Promise<Bot[]> {
-  const { userId } = await auth();
-  if (!userId) return [];
   return db
     .select()
     .from(bots)
-    .where(eq(bots.userId, userId))
     .orderBy(desc(bots.createdAt));
 }
 

@@ -1,15 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@clerk/nextjs/server';
 
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ slug: string[] }> }
 ) {
-  const { userId } = await auth();
-  if (!userId) {
-    return new NextResponse('Unauthorized', { status: 401 });
-  }
-
   const { slug } = await params;
   if (!slug || slug.length === 0) {
     return new NextResponse('Bad Request: Missing host parameter', { status: 400 });

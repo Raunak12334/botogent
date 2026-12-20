@@ -1,6 +1,5 @@
 'use server';
 
-import { auth } from '@clerk/nextjs/server';
 import { auth as triggerAuth } from '@trigger.dev/sdk';
 import { chat, defaultStorage } from '@trigger.dev/sdk/ai';
 import { getChat } from '@/queries/chats';
@@ -11,21 +10,15 @@ const baseLoadTranscript = chat.createLoadTranscriptAction(defaultStorage, { lim
 
 /**
  * Creates or resumes a Trigger.dev chat session and returns a session public access token.
- * Authenticated and authorized against Clerk user and chat ID.
  * Automatically injects the bot's identity, job role, guidelines, and Daytona sandbox ID into clientData.
  */
 export async function startChatSession(params: {
   chatId: string;
   clientData?: Partial<ChatAgentClientData>;
 }) {
-  const { userId } = await auth();
-  if (!userId) {
-    throw new Error('Unauthorized');
-  }
-
   const existingChat = await getChat(params.chatId);
   if (!existingChat) {
-    throw new Error('Chat not found or access denied');
+    throw new Error('Chat not found');
   }
 
   const selectedBot = params.clientData?.botId
@@ -67,17 +60,11 @@ export async function startChatSession(params: {
 
 /**
  * Mints a refreshed session-scoped public access token for the given chatId.
- * Authenticated and authorized against Clerk user and chat ID.
  */
 export async function mintChatAccessToken(chatId: string) {
-  const { userId } = await auth();
-  if (!userId) {
-    throw new Error('Unauthorized');
-  }
-
   const existingChat = await getChat(chatId);
   if (!existingChat) {
-    throw new Error('Chat not found or access denied');
+    throw new Error('Chat not found');
   }
 
   return triggerAuth.createPublicToken({
@@ -88,21 +75,15 @@ export async function mintChatAccessToken(chatId: string) {
 
 /**
  * Loads persisted transcript messages for the given chatId from transcript storage.
- * Authenticated and authorized against Clerk user and chat ID.
  */
 export async function loadChatTranscript(params: {
   chatId: string;
   limit?: number;
   before?: string;
 }) {
-  const { userId } = await auth();
-  if (!userId) {
-    throw new Error('Unauthorized');
-  }
-
   const existingChat = await getChat(params.chatId);
   if (!existingChat) {
-    throw new Error('Chat not found or access denied');
+    throw new Error('Chat not found');
   }
 
   return baseLoadTranscript(params);

@@ -1,5 +1,4 @@
-import { auth } from '@clerk/nextjs/server';
-import { and, eq } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import {
   chats,
@@ -20,19 +19,16 @@ export type ChatWithMembers = Chat & {
 };
 
 /**
- * Retrieves a chat by its ID for the currently authenticated Clerk user.
- * Scoped to Clerk's user ID.
+ * Retrieves a chat by its ID.
  * Populates members and all bots.
  */
 export async function getChat(chatId: string): Promise<ChatWithMembers | null> {
-  const { userId } = await auth();
-
-  if (!userId || !chatId) {
+  if (!chatId) {
     return null;
   }
 
   const chat = await db.query.chats.findFirst({
-    where: and(eq(chats.id, chatId), eq(chats.userId, userId)),
+    where: eq(chats.id, chatId),
     with: {
       members: {
         with: {

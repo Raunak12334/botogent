@@ -1,7 +1,6 @@
-import { auth } from "@clerk/nextjs/server"
 import { Plus } from "lucide-react"
 import { nanoid } from "nanoid"
-import { eq, desc } from "drizzle-orm"
+import { desc } from "drizzle-orm"
 
 import { ChatAvatar } from "@/components/chat-avatar"
 import { BotDialog } from "@/components/bot-dialog"
@@ -21,22 +20,16 @@ import { bots } from "@/lib/db/schema"
 export const dynamic = "force-dynamic"
 
 export default async function Page() {
-  await auth.protect()
-  const { userId } = await auth()
-
-  const userBots = userId
-    ? await db.query.bots.findMany({
-        where: eq(bots.userId, userId),
-        orderBy: [desc(bots.createdAt)],
+  const userBots = await db.query.bots.findMany({
+    orderBy: [desc(bots.createdAt)],
+    with: {
+      memberships: {
         with: {
-          memberships: {
-            with: {
-              chat: true,
-            },
-          },
+          chat: true,
         },
-      })
-    : []
+      },
+    },
+  })
 
   const seed = nanoid()
 
